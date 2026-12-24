@@ -7,6 +7,9 @@ import { Device, DeviceType } from '../model/Device';
 import { DeviceViewModel } from '../viewmodel/DeviceViewModel';
 import { DeviceSimulator } from '../service/DeviceSimulator';
 import { AppDatabase } from '../db/AppDatabase';
+import { Rule, RuleLog } from '../model/Rule';
+import { RuleStore } from '../db/RuleStore';
+import { RuleEngine } from '../service/RuleEngine';
 
 @Entry
 @Component
@@ -15,8 +18,11 @@ struct Index {
   @State temp: number = 26.4;
   @State humi: number = 58;
   @State dbInfo: string = '存档：读取中…';
+  @State firedMsg: string = '暂无规则触发';
   private vm: DeviceViewModel = new DeviceViewModel();
   private sim: DeviceSimulator = new DeviceSimulator();
+  private engine: RuleEngine = new RuleEngine();
+  private rules: Rule[] = [];
   private timer: number = -1;
 
   aboutToAppear(): void {
@@ -34,7 +40,48 @@ struct Index {
       this.temp = this.vm.room.temp;
       this.humi = this.vm.room.humi;
       this.devices = this.vm.devices.slice();
+      this.runRules();
     }, 5000);
+  }
+
+  /** 从规则页返回时规则可能已增删，重新拉一遍 */
+  onPageShow(): void {
+    if (AppDatabase.isReady()) {
+      this.loadRules();
+    }
+  }
+
+  private loadRules(): void {
+    RuleStore.queryRules().then((list: Rule[]) => {
+      this.rules = list;
+    }).catch((e: BusinessError) => {
+      this.firedMsg = '规则读取失败：' + e.message;
+    });
+  }
+
+  /** 每个模拟周期扫一遍规则，命中的执行动作、写日志、把设备状态落库 */
+  private runRules(): void {
+    if (this.rules.length === 0) {
+      return;
+    }
+    this.engine.runCycle(this.rules, this.vm).then((logs: RuleLog[]) => {
+      if (logs.length === 0) {
+        return;
+      }
+      for (const l of logs) {
+        RuleStore.insertLog(l).catch(() => {
+        });
+      }
+      for (const d of this.vm.devices) {
+        this.persist(d).catch(() => {
+        });
+      }
+      const first: RuleLog = logs[0];
+      this.firedMsg = `已触发 ${logs.length} 条：${first.ruleName}（${first.costMs} ms）`;
+      promptAction.showToast({ message: `规则已执行：${first.ruleName}`, duration: 2500 });
+    }).catch((e: BusinessError) => {
+      this.firedMsg = '规则执行失败：' + e.message;
+    });
   }
 
   aboutToDisappear(): void {
@@ -76,6 +123,7 @@ struct Index {
     const acOn: boolean = ac !== undefined ? ac.power : false;
     this.dbInfo = `存档 ${count} 条，空调=${acOn ? '开' : '关'}`;
     this.devices = this.vm.devices.slice();
+    this.loadRules();
   }
 
   private async insertOne(d: Device, store: relationalStore.RdbStore): Promise<void> {
@@ -183,13 +231,31 @@ struct Index {
       .layoutWeight(1)
       .scrollBar(BarState.Off)
 
-      Button('规则与场景')
+      Text(this.firedMsg)
+        .fontSize(12)
+        .fontColor('#8A97A6')
         .width('100%')
-        .height(44)
-        .margin({ top: 8, bottom: 12 })
-        .onClick(() => {
-          router.pushUrl({ url: 'pages/RuleListPage' });
-        })
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+      Row({ space: 10 }) {
+        Button('规则与场景')
+          .layoutWeight(1)
+          .height(44)
+          .onClick(() => {
+            router.pushUrl({ url: 'pages/RuleListPage' });
+          })
+        Button('触发日志')
+          .layoutWeight(1)
+          .height(44)
+          .backgroundColor('#EDF2F8')
+          .fontColor('#2B3A4A')
+          .onClick(() => {
+            router.pushUrl({ url: 'pages/LogPage' });
+          })
+      }
+      .width('100%')
+      .margin({ top: 8, bottom: 12 })
     }
     .width('100%')
     .height('100%')
