@@ -32,6 +32,15 @@
 | --- |
 | ![自动执行](docs/screenshots/05-自动执行.png) |
 
+## 二之一、演示录屏（50 秒）
+
+录屏文件较大（约 97 MB），没有直接放进仓库，托管在本仓库的 Release 附件里，点下面的链接即可在线播放或下载：
+
+- 在线播放 / 下载：<https://github.com/yuxin-iot/SmartDorm/releases/download/v1.0-demo/SmartDorm-demo.mp4>
+- Release 页面：<https://github.com/yuxin-iot/SmartDorm/releases/tag/v1.0-demo>
+
+> 说明：该录屏录制于 2026-12-15，画面为 DevEco Studio 中编译、启动模拟器并操作应用的过程；此后首页新增了「触发日志」入口与规则执行提示，界面细节以 `docs/screenshots/` 中的最新截图为准。
+
 ## 三、开发环境
 
 | 项目 | 版本 |
