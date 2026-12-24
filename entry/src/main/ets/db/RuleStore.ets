@@ -60,6 +60,10 @@ export class RuleStore {
     await AppDatabase.insert('rule_log', bucket);
   }
 
+  static async clearLogs(): Promise<void> {
+    await AppDatabase.get().executeSql('DELETE FROM rule_log');
+  }
+
   static async queryLogs(limit: number): Promise<RuleLog[]> {
     const rs: relationalStore.ResultSet =
       await AppDatabase.query(`SELECT * FROM rule_log ORDER BY triggeredAt DESC LIMIT ${limit}`);

@@ -34,6 +34,10 @@ export class AppDatabase {
     AppDatabase.store = s;
   }
 
+  static isReady(): boolean {
+    return AppDatabase.store !== null;
+  }
+
   static get(): relationalStore.RdbStore {
     if (AppDatabase.store === null) {
       throw new Error('DB_NOT_READY');
