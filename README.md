@@ -28,7 +28,9 @@
 | --- | --- |
 | ![规则编辑](docs/screenshots/03-规则编辑.png) | ![触发日志](docs/screenshots/04-触发日志.png) |
 
-规则自动执行的整体效果见 `docs/screenshots/05-运行录屏.mp4`（仓库内附运行录屏）。
+| 规则自动执行（温度过阈值 → 空调开启 → 日志新增） |
+| --- |
+| ![自动执行](docs/screenshots/05-自动执行.png) |
 
 ## 三、开发环境
 
